@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import { rateLimit } from 'express-rate-limit'
 import { config } from '../config.js'
 import { Session, User } from '../models/account.js'
+import { Admin, AdminSession } from '../models/admin.js'
 import { ApiError } from '../utils/errors.js'
 
 // zod se check karke saaf data req.valid mein rakhta hai
@@ -30,17 +31,35 @@ export async function auth(req, _res, next) {
     Session.findOne({ _id: claims.sid, userId: claims.sub }).lean(),
   ])
   if (!user || !session) throw denied
+  if (user.status === 'SUSPENDED') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended')
   req.user = user
   req.sessionId = session._id
   next()
 }
 
 const digest = (s) => createHash('sha256').update(s).digest()
-export function admin(req, _res, next) {
-  if (!timingSafeEqual(digest(req.get('x-admin-key') || ''), digest(config.adminKey))) {
-    throw new ApiError(401, 'UNAUTHORIZED', 'Admin key is not valid')
+export async function admin(req, _res, next) {
+  const token = /^Bearer (.+)$/.exec(req.get('authorization') || '')?.[1]
+  if (token) {
+    const denied = new ApiError(401, 'UNAUTHORIZED', 'Admin session expired or invalid')
+    let claims
+    try { claims = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) } catch { throw denied }
+    if (claims.role !== 'ADMIN') throw new ApiError(403, 'FORBIDDEN', 'Admin role required')
+    const [adm, session] = await Promise.all([
+      Admin.findById(claims.sub).lean(),
+      AdminSession.findOne({ _id: claims.sid, adminId: claims.sub }).lean(),
+    ])
+    if (!adm || !session) throw denied
+    req.admin = adm
+    req.adminSessionId = session._id
+    return next()
   }
-  next()
+  const key = req.get('x-admin-key') || ''
+  if (config.adminKey && timingSafeEqual(digest(key), digest(config.adminKey))) {
+    req.admin = { username: 'admin', role: 'ADMIN' }
+    return next()
+  }
+  throw new ApiError(401, 'UNAUTHORIZED', 'Admin authentication required')
 }
 
 const limiter = (limit, minutes, extra) => rateLimit({

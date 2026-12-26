@@ -30,6 +30,7 @@ const matchSchema = new Schema({
   name: { type: String, required: true },
   team1: String,
   team2: String,
+  hasDraw: { type: Boolean, default: false },
   startTime: { type: Date, required: true },
   status: { type: String, enum: ['UPCOMING', 'LIVE', 'COMPLETED'], default: 'UPCOMING' },
   isVirtual: { type: Boolean, default: false },

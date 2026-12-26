@@ -1,9 +1,11 @@
 // Sample tournaments, matches aur coupon. Dobara chalane par sample matches reset hote hain,
 // users aur bets ko nahi chhedta. Jin sample matches par bets hain unhe chhod deta hai.
 import mongoose from 'mongoose'
+import bcrypt from 'bcryptjs'
 import { config } from '../src/config.js'
 import { connectDb } from '../src/db.js'
 import { Coupon } from '../src/models/account.js'
+import { Admin, SystemSetting } from '../src/models/admin.js'
 import { Bet, MarketResult } from '../src/models/betting.js'
 import { Match, Tournament } from '../src/models/cricket.js'
 import { toMinor } from '../src/utils/money.js'
@@ -65,6 +67,13 @@ export async function seed() {
     count++
   }
   await Coupon.updateOne({ code: 'CRICKET500' }, { $setOnInsert: { title: '500 play coins', amount: toMinor(500) } }, { upsert: true })
+  const adminHash = await bcrypt.hash('Admin@2026', 10)
+  await Admin.updateOne(
+    { usernameLower: 'admin' },
+    { $setOnInsert: { username: 'admin', usernameLower: 'admin', email: 'admin@cricketbet.exchange', passwordHash: adminHash, role: 'ADMIN' } },
+    { upsert: true },
+  )
+  await SystemSetting.updateOne({ key: 'global' }, { $setOnInsert: { key: 'global' } }, { upsert: true })
   return count
 }
 

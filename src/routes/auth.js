@@ -62,6 +62,8 @@ router.post('/login', loginLimit, validate({ body: loginBody }), async (req, res
   const user = await User.findOne({ $or: [{ usernameLower: identifier.toLowerCase() }, { mobile: identifier }] }).select('+passwordHash').lean()
   const ok = await bcrypt.compare(plain, user?.passwordHash ?? dummyHash)
   if (!ok || !user?.passwordHash) throw new ApiError(401, 'INVALID_LOGIN', 'Username or password is not correct')
+  if (user.status === 'SUSPENDED') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended')
+  await User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } })
   res.json(await openSession(user))
 })
 

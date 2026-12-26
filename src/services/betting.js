@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { Statement, User } from '../models/account.js'
+import { SystemSetting } from '../models/admin.js'
 import { Bet, MarketResult } from '../models/betting.js'
 import { findMarket, Match } from '../models/cricket.js'
 import { amounts, outcome } from '../utils/bets.js'
@@ -40,6 +41,11 @@ function quote(match, req) {
 }
 
 export async function placeBet(user, req, idempotencyKey) {
+  if (user.status === 'SUSPENDED') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended')
+  if (user.betLocked) throw new ApiError(403, 'BET_LOCKED', 'Betting is locked on your account')
+  const settings = await SystemSetting.findOne({ key: 'global' }).lean()
+  if (settings?.maintenanceMode) throw new ApiError(503, 'MAINTENANCE_MODE', 'Platform is under maintenance')
+
   const existing = () => Bet.findOne({ userId: user._id, idempotencyKey }).lean()
   if (idempotencyKey) {
     const old = await existing()
@@ -49,13 +55,22 @@ export async function placeBet(user, req, idempotencyKey) {
     return await mongoose.connection.transaction(async (session) => {
       const match = await Match.findOne({ matchId: req.matchId }).session(session).lean()
       const q = quote(match, req)
+      if (settings?.globalMinStake && req.stake < settings.globalMinStake) {
+        throw new ApiError(400, 'STAKE_LIMIT', `Minimum global stake is ${settings.globalMinStake}`)
+      }
+      if (settings?.globalMaxStake && req.stake > settings.globalMaxStake) {
+        throw new ApiError(400, 'STAKE_LIMIT', `Maximum global stake is ${settings.globalMaxStake}`)
+      }
       const stake = toMinor(req.stake)
       const { profit, liability } = amounts(q.kind, req.betType, q.odds, stake)
+      if (settings?.maxExposurePerUser && (user.exposure + liability) > toMinor(settings.maxExposurePerUser)) {
+        throw conflict('EXPOSURE_LIMIT', 'Maximum exposure limit exceeded')
+      }
 
       // liability <= balance - exposure, check aur update ek hi atomic step mein
       const updated = await User.findOneAndUpdate(
         { _id: user._id, $expr: { $gte: [{ $subtract: ['$balance', '$exposure'] }, liability] } },
-        { $inc: { exposure: liability } },
+        { $inc: { exposure: liability, totalBets: 1 } },
         { returnDocument: 'after', session },
       ).lean()
       if (!updated) throw conflict('INSUFFICIENT_BALANCE', 'Not enough coins for this bet')
@@ -131,7 +146,7 @@ function settleBet(bet, result, label) {
       { session },
     ).lean()
     if (!claimed) return false
-    const user = await User.findByIdAndUpdate(bet.userId, { $inc: { balance: pl, exposure: -bet.liability } }, { returnDocument: 'after', session }).lean()
+    const user = await User.findByIdAndUpdate(bet.userId, { $inc: { balance: pl, exposure: -bet.liability, netPnl: pl } }, { returnDocument: 'after', session }).lean()
     if (user) {
       await Statement.create([{
         userId: user._id, type: 'SETTLEMENT', credit: Math.max(pl, 0), debit: Math.max(-pl, 0),

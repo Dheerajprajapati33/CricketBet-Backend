@@ -12,6 +12,11 @@ const userSchema = new Schema({
   exposure: int,  // minor units, sabhi open bets ki liability ka jod
   buttonValues: { type: [Number], default: () => config.defaultButtons },
   pinned: { type: [String], default: [] },
+  status: { type: String, enum: ['ACTIVE', 'SUSPENDED'], default: 'ACTIVE' },
+  betLocked: { type: Boolean, default: false },
+  netPnl: int,
+  totalBets: { type: Number, default: 0 },
+  lastLogin: Date,
   isDemo: { type: Boolean, default: false },
   expiresAt: Date, // sirf demo accounts
 }, { timestamps: true })
@@ -26,7 +31,7 @@ sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 })
 
 const statementSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, required: true },
-  type: { type: String, enum: ['DEPOSIT', 'BET', 'SETTLEMENT', 'BONUS'], required: true },
+  type: { type: String, enum: ['DEPOSIT', 'WITHDRAWAL', 'BET', 'SETTLEMENT', 'BONUS', 'ADJUSTMENT'], required: true },
   credit: int,
   debit: int,
   balance: int,
@@ -43,10 +48,16 @@ const couponSchema = new Schema({
   code: { type: String, required: true, unique: true },
   title: { type: String, required: true },
   amount: int,
+  bonusPercent: { type: Number, default: 0 },
+  maxBonus: int,
+  minDeposit: int,
   active: { type: Boolean, default: true },
   validTill: Date,
+  expiresAt: Date,
   maxUses: Number,
+  usageLimit: Number,
   uses: { type: Number, default: 0 },
+  usedCount: { type: Number, default: 0 },
 }, { timestamps: true })
 
 const redemptionSchema = new Schema({

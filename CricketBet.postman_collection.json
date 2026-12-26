@@ -1,0 +1,450 @@
+{
+  "info": {
+    "name": "CricketBet Backend API",
+    "_postman_id": "7f3e4b90-8c12-4a6e-9b1f-1234567890ab",
+    "description": "Complete Postman collection for CricketBet Backend (Auth, Cricket, Bets, Account, Coupons, User, Admin). Login/Signup/Demo automatically save {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://cricketbet-backend.onrender.com" },
+    { "key": "token", "value": "" },
+    { "key": "adminKey", "value": "" },
+    { "key": "matchId", "value": "36459705" },
+    { "key": "tournamentId", "value": "bbl" },
+    { "key": "marketId", "value": "match-odds" },
+    { "key": "runnerId", "value": "aus" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('token', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser01\",\n  \"mobile\": \"9876543210\",\n  \"password\": \"Test@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/signup"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('token', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"9876543210\",\n  \"password\": \"Test@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Demo Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('token', res.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/demo"
+          }
+        },
+        {
+          "name": "Me (Current User)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Test@12345\",\n  \"newPassword\": \"NewTest@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/change-password"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cricket",
+      "item": [
+        {
+          "name": "Get Tournaments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/tournaments"
+          }
+        },
+        {
+          "name": "Get Ticker Matches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/matches/ticker"
+          }
+        },
+        {
+          "name": "Get Lobby Matches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cricket/matches?viewBy=TIME",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cricket", "matches"],
+              "query": [
+                { "key": "live", "value": "true", "disabled": true },
+                { "key": "virtual", "value": "false", "disabled": true },
+                { "key": "premium", "value": "false", "disabled": true },
+                { "key": "tournament", "value": "{{tournamentId}}", "disabled": true },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "viewBy", "value": "TIME" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Match Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/matches/{{matchId}}"
+          }
+        },
+        {
+          "name": "Get All Pinned Matches",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/pinned"
+          }
+        },
+        {
+          "name": "Check Match Pinned",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/pinned/{{matchId}}"
+          }
+        },
+        {
+          "name": "Pin Match",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/pinned/{{matchId}}"
+          }
+        },
+        {
+          "name": "Unpin Match",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/cricket/pinned/{{matchId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bets",
+      "item": [
+        {
+          "name": "Place Bet (Match Odds / Bookmaker / Toss)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}", "disabled": true }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matchId\": \"{{matchId}}\",\n  \"marketId\": \"{{marketId}}\",\n  \"runnerId\": \"{{runnerId}}\",\n  \"betType\": \"BACK\",\n  \"odds\": 2.54,\n  \"stake\": 1000,\n  \"isFancy\": false,\n  \"fancyRuns\": null,\n  \"isOneClick\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bets/place"
+          }
+        },
+        {
+          "name": "Place Fancy Bet",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matchId\": \"{{matchId}}\",\n  \"marketId\": \"fancy-1\",\n  \"runnerId\": null,\n  \"betType\": \"YES\",\n  \"odds\": 100,\n  \"stake\": 500,\n  \"isFancy\": true,\n  \"fancyRuns\": 165,\n  \"isOneClick\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/bets/place"
+          }
+        },
+        {
+          "name": "Bet History",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bets/history?status=ALL&page=1&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bets", "history"],
+              "query": [
+                { "key": "fromDate", "value": "2026-12-01", "disabled": true },
+                { "key": "toDate", "value": "2026-12-31", "disabled": true },
+                { "key": "status", "value": "ALL" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unsettled Bets",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bets/unsettled?market=ALL&page=1&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bets", "unsettled"],
+              "query": [
+                { "key": "fromDate", "value": "2026-12-01", "disabled": true },
+                { "key": "toDate", "value": "2026-12-31", "disabled": true },
+                { "key": "market", "value": "ALL" },
+                { "key": "matchId", "value": "{{matchId}}", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account & User",
+      "item": [
+        {
+          "name": "Account Statement",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/account/statement?type=ALL&page=1&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "account", "statement"],
+              "query": [
+                { "key": "fromDate", "value": "2026-12-01", "disabled": true },
+                { "key": "toDate", "value": "2026-12-31", "disabled": true },
+                { "key": "type", "value": "ALL" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Coupons",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/coupons"
+          }
+        },
+        {
+          "name": "Apply Coupon",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"CRICKET500\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/coupons/apply"
+          }
+        },
+        {
+          "name": "Get Button Values",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/user/button-values"
+          }
+        },
+        {
+          "name": "Update Button Values",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"values\": [100, 500, 1000, 2000, 5000, 10000, 15000, 25000]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/user/button-values"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin (Optional - Requires x-admin-key)",
+      "item": [
+        {
+          "name": "Upsert Tournament",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-admin-key", "value": "{{adminKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Twenty20 Big Bash\",\n  \"order\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/admin/tournaments/{{tournamentId}}"
+          }
+        },
+        {
+          "name": "Update Match (Status / Score / Notice)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-admin-key", "value": "{{adminKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"LIVE\",\n  \"noticeText\": \"Play in progress\",\n  \"scoreSummary\": {\n    \"team1Score\": \"120/2 (14.3)\",\n    \"team2Score\": \"\",\n    \"statusText\": \"Australia opt to bat\",\n    \"recentBalls\": [\"1\", \"4\", \"0\", \"6\", \"1\", \"2\"],\n    \"crr\": 8.28\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/admin/matches/{{matchId}}"
+          }
+        },
+        {
+          "name": "Update Market / Odds",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-admin-key", "value": "{{adminKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"suspended\": false,\n  \"runners\": [\n    {\n      \"runnerId\": \"{{runnerId}}\",\n      \"back\": [{ \"price\": 2.54, \"size\": 5000 }],\n      \"lay\": [{ \"price\": 2.56, \"size\": 4500 }]\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/admin/matches/{{matchId}}/markets/{{marketId}}"
+          }
+        },
+        {
+          "name": "Settle Market",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-admin-key", "value": "{{adminKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"{{runnerId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/admin/matches/{{matchId}}/markets/{{marketId}}/settle"
+          }
+        }
+      ]
+    }
+  ]
+}

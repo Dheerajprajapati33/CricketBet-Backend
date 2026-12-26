@@ -29,7 +29,7 @@ export function createApp() {
   v1.use('/account', account)
   v1.use('/coupons', coupons)
   v1.use('/user', user)
-  if (config.adminKey) v1.use('/admin', admin)
+  v1.use('/admin', admin)
   app.use('/api/v1', v1)
   app.use((_req, _res, next) => next(notFound('Route')))
   app.use(errorHandler)
